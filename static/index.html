@@ -83,10 +83,37 @@
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    background: #fff; border-radius: 10px; padding: 20px; max-width: 380px; width: 100%;
-    max-height: 80vh; overflow-y: auto;
+    background: #fff; border-radius: 10px; padding: 20px; max-width: 420px; width: 100%;
+    max-height: 85vh; overflow-y: auto;
   }
   .modal h3 { margin-top: 0; }
+  .modal-cal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin: 14px 0;
+  }
+  .modal-cal-header button {
+    flex: none; background: #eef0f2; color: var(--text); padding: 5px 10px; font-size: 13px;
+  }
+  .modal-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+  }
+  .modal-cal-dow {
+    text-align: center; font-size: 11px; color: var(--muted); font-weight: 600;
+    padding-bottom: 4px;
+  }
+  .modal-cal-day {
+    aspect-ratio: 1;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .modal-cal-day.empty { visibility: hidden; }
+  .modal-cal-day.present { background: var(--green); color: #fff; font-weight: 600; border-color: var(--green); }
+  .modal-cal-day.absent { background: var(--red); color: #fff; font-weight: 600; border-color: var(--red); }
   .modal-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
   .status-pill { padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: #fff; }
   .status-pill.present { background: var(--green); }
@@ -121,7 +148,12 @@
   <div class="modal">
     <h3 id="modalName"></h3>
     <div class="summary-row" id="modalSummary"></div>
-    <div id="modalList"></div>
+    <div class="modal-cal-header">
+      <button onclick="changeModalMonth(-1)">&larr; Prev</button>
+      <strong id="modalCalTitle"></strong>
+      <button onclick="changeModalMonth(1)">Next &rarr;</button>
+    </div>
+    <div class="modal-cal-grid" id="modalCalGrid"></div>
     <button class="close-btn" onclick="closeModal()">Close</button>
   </div>
 </div>
@@ -129,6 +161,8 @@
 <script>
 const API = "";
 let allEmployees = [];
+let currentHistory = null;
+let modalCalDate = new Date();
 
 async function loadEmployees() {
   const res = await fetch(API + "/api/employees");
@@ -194,25 +228,64 @@ async function mark(status) {
 
 async function openHistory(id) {
   const res = await fetch(`${API}/api/employee/${id}/history`);
-  const data = await res.json();
+  currentHistory = await res.json();
+  modalCalDate = new Date();
 
-  document.getElementById("modalName").textContent = data.name;
+  document.getElementById("modalName").textContent = currentHistory.name;
   document.getElementById("modalSummary").innerHTML = `
-    <div class="summary-box present"><div class="num">${data.present_count}</div><div class="lbl">PRESENT</div></div>
-    <div class="summary-box absent"><div class="num">${data.absent_count}</div><div class="lbl">ABSENT</div></div>
-    <div class="summary-box"><div class="num">${data.total_marked}</div><div class="lbl">TOTAL DAYS</div></div>
+    <div class="summary-box present"><div class="num">${currentHistory.present_count}</div><div class="lbl">PRESENT</div></div>
+    <div class="summary-box absent"><div class="num">${currentHistory.absent_count}</div><div class="lbl">ABSENT</div></div>
+    <div class="summary-box"><div class="num">${currentHistory.total_marked}</div><div class="lbl">TOTAL DAYS</div></div>
   `;
 
-  const list = document.getElementById("modalList");
-  if (!data.records.length) {
-    list.innerHTML = '<div class="sub">No attendance marked yet.</div>';
-  } else {
-    list.innerHTML = data.records.map(r =>
-      `<div class="modal-row"><span>${r.att_date}</span><span class="status-pill ${r.status}">${r.status}</span></div>`
-    ).join("");
+  renderModalCalendar();
+  document.getElementById("modalBackdrop").classList.add("open");
+}
+
+function changeModalMonth(delta) {
+  modalCalDate.setMonth(modalCalDate.getMonth() + delta);
+  renderModalCalendar();
+}
+
+function renderModalCalendar() {
+  if (!currentHistory) return;
+  const year = modalCalDate.getFullYear();
+  const month = modalCalDate.getMonth() + 1;
+
+  document.getElementById("modalCalTitle").textContent =
+    modalCalDate.toLocaleString('default', { month: 'long', year: 'numeric' });
+
+  const statusByDate = {};
+  currentHistory.records.forEach(r => { statusByDate[r.att_date] = r.status; });
+
+  const grid = document.getElementById("modalCalGrid");
+  grid.innerHTML = "";
+  ["S","M","T","W","T","F","S"].forEach(d => {
+    const el = document.createElement("div");
+    el.className = "modal-cal-dow";
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(year, month - 1, 1);
+  const startOffset = firstDay.getDay();
+  const daysInMonth = new Date(year, month, 0).getDate();
+
+  for (let i = 0; i < startOffset; i++) {
+    const el = document.createElement("div");
+    el.className = "modal-cal-day empty";
+    grid.appendChild(el);
   }
 
-  document.getElementById("modalBackdrop").classList.add("open");
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${year}-${String(month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const status = statusByDate[dateStr];
+    const el = document.createElement("div");
+    el.className = "modal-cal-day" + (status ? " " + status : "");
+    el.textContent = d;
+    el.title = status ? `${dateStr}: ${status}` : `${dateStr}: not marked`;
+    grid.appendChild(el);
+  }
 }
 
 function closeModal() {
