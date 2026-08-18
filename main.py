@@ -3,8 +3,8 @@ from datetime import datetime, date
 from contextlib import contextmanager
 from typing import Optional
 
-import psycopg2
-import psycopg2.extras
+import psycopg
+from psycopg.rows import dict_row
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -32,7 +32,7 @@ app.add_middleware(
 
 @contextmanager
 def get_db():
-    conn = psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
+    conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
     try:
         yield conn
         conn.commit()
@@ -97,7 +97,7 @@ def add_employee(req: EmployeeRequest, x_admin_key: Optional[str] = Header(None)
         cur = conn.cursor()
         try:
             cur.execute("INSERT INTO employees (name) VALUES (%s)", (name,))
-        except psycopg2.errors.UniqueViolation:
+        except psycopg.errors.UniqueViolation:
             raise HTTPException(status_code=400, detail="Employee already exists")
     return {"ok": True}
 
