@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>softlynx Office Attendance</title>
+<title>Office Attendance</title>
 <style>
   :root {
     --green: #1a7f37;
@@ -124,7 +124,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>softlynx Office Attendance</h1>
+  <h1>Office Attendance</h1>
   <div class="sub">Pick your name and mark today's attendance.</div>
 
   <div class="card">
@@ -232,11 +232,6 @@ async function openHistory(id) {
   modalCalDate = new Date();
 
   document.getElementById("modalName").textContent = currentHistory.name;
-  document.getElementById("modalSummary").innerHTML = `
-    <div class="summary-box present"><div class="num">${currentHistory.present_count}</div><div class="lbl">PRESENT</div></div>
-    <div class="summary-box absent"><div class="num">${currentHistory.absent_count}</div><div class="lbl">ABSENT</div></div>
-    <div class="summary-box"><div class="num">${currentHistory.total_marked}</div><div class="lbl">TOTAL DAYS</div></div>
-  `;
 
   renderModalCalendar();
   document.getElementById("modalBackdrop").classList.add("open");
@@ -251,12 +246,23 @@ function renderModalCalendar() {
   if (!currentHistory) return;
   const year = modalCalDate.getFullYear();
   const month = modalCalDate.getMonth() + 1;
+  const monthPrefix = `${year}-${String(month).padStart(2,"0")}`;
 
   document.getElementById("modalCalTitle").textContent =
     modalCalDate.toLocaleString('default', { month: 'long', year: 'numeric' });
 
   const statusByDate = {};
   currentHistory.records.forEach(r => { statusByDate[r.att_date] = r.status; });
+
+  // Recalculate present/absent/total for just the visible month
+  const monthRecords = currentHistory.records.filter(r => r.att_date.startsWith(monthPrefix));
+  const monthPresent = monthRecords.filter(r => r.status === "present").length;
+  const monthAbsent = monthRecords.filter(r => r.status === "absent").length;
+  document.getElementById("modalSummary").innerHTML = `
+    <div class="summary-box present"><div class="num">${monthPresent}</div><div class="lbl">PRESENT</div></div>
+    <div class="summary-box absent"><div class="num">${monthAbsent}</div><div class="lbl">ABSENT</div></div>
+    <div class="summary-box"><div class="num">${monthRecords.length}</div><div class="lbl">TOTAL DAYS</div></div>
+  `;
 
   const grid = document.getElementById("modalCalGrid");
   grid.innerHTML = "";
