@@ -2,307 +2,710 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Office Attendance</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>softlynx | Attendance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --green: #1a7f37;
-    --red: #c0392b;
-    --bg: #f5f6f8;
-    --card: #ffffff;
-    --border: #e1e4e8;
-    --text: #1f2328;
-    --muted: #6b7280;
+    --navy: #0a1b33;
+    --navy-2: #12305a;
+    --blue: #1769e0;
+    --blue-dark: #0f55b8;
+    --bg: #edf1f7;
+    --panel: #ffffff;
+    --line: #dce3ee;
+    --text: #0f1b2d;
+    --muted: #5b6b82;
+    --ok: #0f7b55;
+    --ok-bg: #e2f4ec;
+    --leave: #c2410c;
+    --leave-bg: #fdebe1;
+    --warn: #b45309;
+    --radius: 10px;
+    --radius-sm: 6px;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 20px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: 22px; margin-bottom: 4px; }
-  .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 20px;
-    margin-bottom: 20px;
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid rgba(23,105,224,.45); outline-offset: 2px; }
+
+  /* ---------- top bar ---------- */
+  .top { background: var(--navy); border-bottom: 1px solid rgba(255,255,255,.08); }
+  .top-inner {
+    max-width: 1100px; margin: 0 auto; padding: 0 24px;
+    height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
   }
-  .card h2 { font-size: 16px; margin: 0 0 14px; }
-  select, button {
-    font-size: 15px;
-    padding: 10px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+  .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
+  .brand svg { width: 34px; height: 34px; flex: none; }
+  .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .brand-sub { font-size: 13px; color: #8fb4e8; font-weight: 500; padding-left: 12px; border-left: 1px solid rgba(255,255,255,.2); }
+  .tabs { display: flex; gap: 4px; height: 100%; }
+  .tab {
+    background: none; border: 0; color: #a9bddb; font-weight: 600; font-size: 15px;
+    padding: 0 16px; cursor: pointer; border-bottom: 3px solid transparent; height: 100%;
   }
-  select { width: 100%; margin-bottom: 12px; background: #fff; }
-  .btn-row { display: flex; gap: 10px; }
-  button {
-    flex: 1;
-    cursor: pointer;
-    font-weight: 600;
-    border: none;
-    color: #fff;
-    transition: opacity .15s;
+  .tab:hover { color: #fff; }
+  .tab[aria-selected="true"] { color: #fff; border-bottom-color: #4d93ff; }
+
+  /* ---------- hero ---------- */
+  .hero { background: var(--navy); color: #fff; padding: 40px 24px 112px; }
+  .hero-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap;
   }
-  button:hover { opacity: .88; }
-  .btn-present { background: var(--green); }
-  .btn-absent { background: var(--red); }
-  #markResult { margin-top: 12px; font-size: 14px; min-height: 18px; }
-  .emp-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 12px 14px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 8px;
-    cursor: pointer;
-    background: #fff;
+  .greet { color: #8fb4e8; font-weight: 600; font-size: 16px; margin: 0 0 6px; }
+  .hero h1 { margin: 0; font-size: clamp(30px, 5vw, 52px); line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; }
+  .hero-stats { display: flex; gap: 36px; }
+  .hero-stats[hidden] { display: none; }
+  .hero-stat .n { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .hero-stat .l { font-size: 13px; color: #a9bddb; margin-top: 6px; }
+  .hero-stat.ok .n { color: #5fd8a6; }
+  .hero-stat.leave .n { color: #ffab7d; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: 1100px; margin: -72px auto 56px; padding: 0 24px; }
+  .view[hidden] { display: none; }
+  .grid-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgba(10,27,51,.05), 0 8px 24px rgba(10,27,51,.06);
   }
-  .emp-row:hover { border-color: #9aa1a9; }
-  .emp-name { font-weight: 600; font-size: 15px; }
-  .emp-counts { font-size: 12px; color: var(--muted); }
-  .emp-counts .p { color: var(--green); font-weight: 600; }
-  .emp-counts .a { color: var(--red); font-weight: 600; }
-  .summary-row {
-    display: flex; gap: 10px; margin-bottom: 14px;
+  .panel-head { padding: 20px 24px 0; }
+  .panel-head h2 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .panel-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+  .panel-body { padding: 20px 24px 24px; }
+
+  /* ---------- form ---------- */
+  .field { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+  .control {
+    width: 100%; height: 46px; padding: 0 14px; background: #fff;
+    border: 1px solid #c3cddd; border-radius: var(--radius-sm);
   }
-  .summary-box {
-    flex: 1; text-align: center; padding: 10px; border-radius: 8px; background: var(--bg);
+  textarea.control { height: auto; min-height: 92px; padding: 12px 14px; resize: vertical; }
+  .control:hover { border-color: #9aa9c0; }
+  .control:focus { border-color: var(--blue); outline: 3px solid rgba(23,105,224,.2); outline-offset: 0; }
+  .stack > * + * { margin-top: 18px; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg label {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    height: 46px; border: 1px solid #c3cddd; border-radius: var(--radius-sm);
+    font-weight: 700; cursor: pointer; background: #fff; user-select: none;
   }
-  .summary-box .num { font-size: 20px; font-weight: 700; }
-  .summary-box .lbl { font-size: 11px; color: var(--muted); }
-  .summary-box.present .num { color: var(--green); }
-  .summary-box.absent .num { color: var(--red); }
-  .modal-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.4);
-    align-items: center; justify-content: center; padding: 20px;
+  .seg label:hover { border-color: #9aa9c0; }
+  .seg input:focus-visible + label { outline: 3px solid rgba(23,105,224,.45); outline-offset: 2px; }
+  .seg input[value="present"]:checked + label { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+  .seg input[value="absent"]:checked + label { background: var(--leave-bg); border-color: var(--leave); color: var(--leave); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+
+  .btn {
+    height: 46px; padding: 0 22px; border: 0; border-radius: var(--radius-sm);
+    background: var(--blue); color: #fff; font-weight: 700; cursor: pointer;
   }
-  .modal-backdrop.open { display: flex; }
+  .btn:hover { background: var(--blue-dark); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .btn.block { width: 100%; }
+  .btn.ghost { background: #eef2f8; color: var(--text); }
+  .btn.ghost:hover { background: #e1e8f2; }
+  .msg { min-height: 22px; font-size: 14px; font-weight: 600; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--leave); }
+  #addMsg:empty { display: none; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+  /* ---------- team list ---------- */
+  .team-row {
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 16px;
+    width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line);
+    padding: 14px 24px; cursor: pointer;
+  }
+  .team-row:first-child { border-top: 1px solid var(--line); }
+  .team-row:hover { background: #f5f8fc; }
+  .team-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .team-num { font-size: 13px; color: var(--muted); white-space: nowrap; text-align: right; }
+  .team-num b { color: var(--text); }
+  .team-list { margin-top: 18px; }
+  .empty { padding: 28px 24px; color: var(--muted); }
+
+  .bar { height: 8px; background: #e4eaf3; border-radius: 4px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+  .bar.warn > i { background: #e08a1e; }
+  .bar.over > i { background: var(--leave); }
+
+  /* ---------- dashboard ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .kpi { padding: 22px 24px; border-left: 1px solid var(--line); }
+  .kpi:first-child { border-left: 0; }
+  .kpi .n { font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+  .kpi .l { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .kpi.ok .n { color: var(--ok); }
+  .kpi.leave .n { color: var(--leave); }
+
+  .dash-gap { margin-top: 20px; }
+  .tbl-head, .emp > summary {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) 90px 90px 100px minmax(0, 1.4fr) 24px;
+    align-items: center; gap: 16px; padding: 14px 24px;
+  }
+  .tbl-head { font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--line); padding-top: 18px; }
+  .emp { border-bottom: 1px solid var(--line); }
+  .emp:last-child { border-bottom: 0; }
+  .emp > summary { cursor: pointer; list-style: none; }
+  .emp > summary::-webkit-details-marker { display: none; }
+  .emp > summary:hover { background: #f5f8fc; }
+  .emp .chev { width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s; justify-self: end; margin-bottom: 4px; }
+  .emp[open] .chev { transform: rotate(-135deg); margin-bottom: -2px; }
+  .emp .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .emp .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .emp .left { font-weight: 800; }
+  .emp .left.warn { color: var(--warn); }
+  .emp .left.over { color: var(--leave); }
+  .emp .leftm { display: none; font-weight: 800; }
+  .emp .leftm.warn { color: var(--warn); }
+  .emp .leftm.over { color: var(--leave); }
+  .leaves { padding: 4px 24px 20px; background: #fafcfe; border-top: 1px dashed var(--line); }
+  .leave-item { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .leave-item:last-child { border-bottom: 0; }
+  .leave-item .d { font-weight: 700; white-space: nowrap; }
+  .leave-item .r { overflow-wrap: anywhere; }
+  .leave-item .r.none { color: var(--muted); font-style: italic; }
+  .no-leaves { padding: 14px 0 0; color: var(--muted); font-size: 14px; }
+
+  .lock { max-width: 460px; margin: 0 auto; }
+  .add-row { display: flex; gap: 10px; }
+  .add-row .control { flex: 1; }
+  .section-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+  /* ---------- modal ---------- */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(10,27,51,.55); display: none;
+    align-items: center; justify-content: center; padding: 20px; z-index: 20;
+  }
+  .backdrop.open { display: flex; }
   .modal {
-    background: #fff; border-radius: 10px; padding: 20px; max-width: 420px; width: 100%;
-    max-height: 85vh; overflow-y: auto;
+    background: #fff; border-radius: var(--radius); width: 100%; max-width: 480px;
+    max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.35);
   }
-  .modal h3 { margin-top: 0; }
-  .modal-cal-header {
-    display: flex; align-items: center; justify-content: space-between;
-    margin: 14px 0;
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 24px 0; }
+  .modal-head h3 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+  .x { background: #eef2f8; border: 0; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 20px; line-height: 1; flex: none; }
+  .x:hover { background: #e1e8f2; }
+  .modal-body { padding: 18px 24px 24px; }
+  .quota { background: #f3f7fc; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 14px 16px; margin-bottom: 18px; }
+  .quota-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; font-size: 14px; }
+  .quota-top b { font-size: 15px; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+  .stat { text-align: center; background: #f3f7fc; border-radius: var(--radius-sm); padding: 10px 4px; }
+  .stat .n { font-size: 22px; font-weight: 800; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+  .stat.ok .n { color: var(--ok); }
+  .stat.leave .n { color: var(--leave); }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .cal-nav button { background: #eef2f8; border: 0; border-radius: var(--radius-sm); height: 34px; padding: 0 12px; font-weight: 700; cursor: pointer; }
+  .cal-nav button:hover { background: #e1e8f2; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .dow { text-align: center; font-size: 12px; color: var(--muted); font-weight: 700; padding-bottom: 2px; }
+  .day {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: 13px; font-weight: 600; background: #fff;
   }
-  .modal-cal-header button {
-    flex: none; background: #eef0f2; color: var(--text); padding: 5px 10px; font-size: 13px;
+  .day.blank { visibility: hidden; }
+  .day.wknd { color: #9aa6b8; background: #f7f9fc; }
+  .day.present { background: var(--ok-bg); border-color: #9bd6bc; color: var(--ok); font-weight: 800; }
+  .day.absent { background: var(--leave-bg); border-color: #f1b595; color: var(--leave); font-weight: 800; }
+  .day.today { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
+  .legend .p i { background: var(--ok-bg); border-color: #9bd6bc; }
+  .legend .a i { background: var(--leave-bg); border-color: #f1b595; }
+  .reasons { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .reasons h4 { margin: 0 0 6px; font-size: 14px; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 18px; }
+
+  /* ---------- small screens ---------- */
+  @media (max-width: 860px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .kpi:nth-child(3) { border-left: 0; }
+    .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .tbl-head { display: none; }
+    .emp > summary {
+      grid-template-columns: minmax(0, 1fr) auto 24px;
+      grid-template-areas: "nm left chev" "bar bar bar" "meta meta meta";
+      row-gap: 8px; padding: 14px 18px;
+    }
+    .emp .nm { grid-area: nm; }
+    .emp .leftm { display: block; grid-area: left; }
+    .emp .chev { grid-area: chev; }
+    .emp .bar { grid-area: bar; }
+    .emp .meta { grid-area: meta; display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+    .emp .num { display: none; }
+    .leaves { padding: 4px 18px 18px; }
+    .leave-item { grid-template-columns: 1fr; gap: 2px; }
   }
-  .modal-cal-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 5px;
+  @media (min-width: 861px) { .emp .meta { display: none; } }
+  @media (max-width: 560px) {
+    .top-inner { padding: 0 16px; }
+    .brand-sub { display: none; }
+    .tab { padding: 0 10px; font-size: 14px; }
+    .hero { padding: 28px 16px 104px; }
+    .hero-stats { gap: 24px; }
+    .wrap { padding: 0 16px; }
+    .panel-head, .panel-body, .team-row { padding-left: 18px; padding-right: 18px; }
+    .team-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .team-row .bar { grid-column: 1 / -1; order: 3; }
+    .add-row { flex-direction: column; }
+    .add-row .control { flex: none; }
   }
-  .modal-cal-dow {
-    text-align: center; font-size: 11px; color: var(--muted); font-weight: 600;
-    padding-bottom: 4px;
-  }
-  .modal-cal-day {
-    aspect-ratio: 1;
-    border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 12px;
-    background: var(--bg);
-    border: 1px solid var(--border);
-  }
-  .modal-cal-day.empty { visibility: hidden; }
-  .modal-cal-day.present { background: var(--green); color: #fff; font-weight: 600; border-color: var(--green); }
-  .modal-cal-day.absent { background: var(--red); color: #fff; font-weight: 600; border-color: var(--red); }
-  .modal-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
-  .status-pill { padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; color: #fff; }
-  .status-pill.present { background: var(--green); }
-  .status-pill.absent { background: var(--red); }
-  .status-pill.none { background: #b0b6bd; }
-  .close-btn { margin-top: 14px; width: 100%; background: #eef0f2; color: var(--text); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>softlynx Office Attendance</h1>
-  <div class="sub">Pick your name and mark today's attendance.</div>
 
-  <div class="card">
-    <h2>Mark Attendance</h2>
-    <select id="empSelect"><option value="">Loading...</option></select>
-    <div class="btn-row">
-      <button class="btn-present" onclick="mark('present')">Present</button>
-      <button class="btn-absent" onclick="mark('absent')">Absent</button>
-    </div>
-    <div id="markResult"></div>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="/" aria-label="softlynx home">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="8" fill="#1769e0"/><path d="M8 27V9l7 7h6l7-7v18l-5-4h-10z" fill="#fff"/></svg>
+      <span class="brand-name">softlynx</span>
+      <span class="brand-sub">Attendance</span>
+    </a>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-attendance" data-tab="attendance" aria-selected="true">Attendance</button>
+      <button class="tab" role="tab" id="tab-dashboard" data-tab="dashboard" aria-selected="false">Dashboard</button>
+    </nav>
   </div>
+</header>
 
-  <div class="card">
-    <h2>Employee History</h2>
-    <div class="sub" style="margin-bottom:14px;">Tap a name to see their attendance record.</div>
-    <div id="empList"></div>
-  </div>
-</div>
-
-<div class="modal-backdrop" id="modalBackdrop">
-  <div class="modal">
-    <h3 id="modalName"></h3>
-    <div class="summary-row" id="modalSummary"></div>
-    <div class="modal-cal-header">
-      <button onclick="changeModalMonth(-1)">&larr; Prev</button>
-      <strong id="modalCalTitle"></strong>
-      <button onclick="changeModalMonth(1)">Next &rarr;</button>
+<section class="hero">
+  <div class="hero-inner">
+    <div>
+      <p class="greet" id="greet">Hello</p>
+      <h1 id="heroDate">Today</h1>
     </div>
-    <div class="modal-cal-grid" id="modalCalGrid"></div>
-    <button class="close-btn" onclick="closeModal()">Close</button>
+    <div class="hero-stats" aria-label="Today's attendance">
+      <div class="hero-stat ok"><div class="n" id="hsPresent">-</div><div class="l">Present today</div></div>
+      <div class="hero-stat leave"><div class="n" id="hsAbsent">-</div><div class="l">Absent today</div></div>
+      <div class="hero-stat"><div class="n" id="hsWaiting">-</div><div class="l">Not marked yet</div></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <!-- ================= Attendance ================= -->
+  <section class="view" id="view-attendance" role="tabpanel" aria-labelledby="tab-attendance">
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Mark today's attendance</h2>
+          <p>Choose your name, then confirm your status.</p>
+        </div>
+        <form class="panel-body stack" id="markForm" novalidate>
+          <div>
+            <label class="field" for="empSelect">Your name</label>
+            <select class="control" id="empSelect"><option value="">Loading...</option></select>
+          </div>
+          <div>
+            <div class="field" id="statusLabel">Status</div>
+            <div class="seg" role="radiogroup" aria-labelledby="statusLabel">
+              <input type="radio" name="status" id="st-present" value="present" checked>
+              <label for="st-present"><span class="dot"></span>Present</label>
+              <input type="radio" name="status" id="st-absent" value="absent">
+              <label for="st-absent"><span class="dot"></span>Absent</label>
+            </div>
+          </div>
+          <div id="reasonWrap" hidden>
+            <label class="field" for="reason">Reason for leave</label>
+            <textarea class="control" id="reason" maxlength="300" placeholder="For example: fever, family function, personal work"></textarea>
+            <div class="hint">Required. Only the admin can read it. <span id="reasonCount">0</span>/300</div>
+          </div>
+          <button class="btn block" type="submit" id="submitBtn">Submit attendance</button>
+          <div class="msg" id="markMsg" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Team leave balance</h2>
+          <p id="teamSub">Select a name to see the monthly calendar.</p>
+        </div>
+        <div class="team-list" id="teamList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= Dashboard ================= -->
+  <section class="view" id="view-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+
+    <div class="panel lock" id="lockBox">
+      <div class="panel-head">
+        <h2>Admin dashboard</h2>
+        <p>Enter the admin key to see leave reasons and manage employees.</p>
+      </div>
+      <form class="panel-body stack" id="unlockForm">
+        <div>
+          <label class="field" for="adminKey">Admin key</label>
+          <input class="control" type="password" id="adminKey" autocomplete="off">
+        </div>
+        <button class="btn block" type="submit">Open dashboard</button>
+        <div class="msg err" id="unlockMsg" role="status" aria-live="polite"></div>
+      </form>
+    </div>
+
+    <div id="dashBox" hidden>
+      <div class="panel">
+        <div class="kpis" id="kpis"></div>
+      </div>
+
+      <div class="panel dash-gap">
+        <div class="panel-head">
+          <div class="section-title">
+            <h2 id="dashTitle">Leave summary</h2>
+            <button class="btn ghost" type="button" id="lockBtn" style="height:36px;padding:0 14px">Lock dashboard</button>
+          </div>
+          <p id="dashSub"></p>
+        </div>
+        <div class="dash-gap" style="margin-top:16px">
+          <div class="tbl-head" aria-hidden="true">
+            <span>Employee</span><span>Present</span><span>Leaves</span><span>Remaining</span><span>Quota used</span><span></span>
+          </div>
+          <div id="empRows"></div>
+        </div>
+      </div>
+
+      <div class="panel dash-gap">
+        <div class="panel-head">
+          <h2>Add an employee</h2>
+          <p>New names appear in the attendance dropdown straight away.</p>
+        </div>
+        <form class="panel-body" id="addForm">
+          <div class="add-row">
+            <input class="control" id="newName" placeholder="Full name" maxlength="80" aria-label="Employee full name">
+            <button class="btn" type="submit">Add employee</button>
+          </div>
+          <div class="msg" id="addMsg" role="status" aria-live="polite" style="margin-top:12px"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= Person modal ================= -->
+<div class="backdrop" id="backdrop" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mName">
+    <div class="modal-head">
+      <h3 id="mName"></h3>
+      <button class="x" type="button" id="mClose" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="quota" id="mQuota"></div>
+      <div class="stats3" id="mStats"></div>
+      <div class="cal-nav">
+        <button type="button" id="prevM" aria-label="Previous month">&larr; Prev</button>
+        <strong id="mMonth"></strong>
+        <button type="button" id="nextM" aria-label="Next month">Next &rarr;</button>
+      </div>
+      <div class="cal" id="mCal"></div>
+      <div class="legend"><span class="p"><i></i>Present</span><span class="a"><i></i>Absent</span><span>Blue outline: today</span></div>
+      <div id="mReasons"></div>
+    </div>
   </div>
 </div>
 
 <script>
-const API = "";
-let allEmployees = [];
-let currentHistory = null;
-let modalCalDate = new Date();
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEY_NAME = "sx_admin_key";
+const getKey = () => { try { return sessionStorage.getItem(KEY_NAME) || ""; } catch (e) { return ""; } };
+const setKey = (v) => { try { v ? sessionStorage.setItem(KEY_NAME, v) : sessionStorage.removeItem(KEY_NAME); } catch (e) {} };
 
-async function loadEmployees() {
-  const res = await fetch(API + "/api/employees");
-  const emps = await res.json();
-  allEmployees = emps;
-
-  const sel = document.getElementById("empSelect");
-  sel.innerHTML = '<option value="">-- Select your name --</option>' +
-    emps.map(e => `<option value="${e.id}">${e.name}</option>`).join("");
-
-  renderEmployeeList();
+async function api(path, opts = {}) {
+  const headers = {};
+  if (opts.body) headers["Content-Type"] = "application/json";
+  if (opts.admin && getKey()) headers["X-Admin-Key"] = getKey();
+  const res = await fetch(path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) {
+    const d = data && data.detail;
+    const err = new Error(typeof d === "string" ? d : "Please check what you entered and try again.");
+    err.status = res.status;
+    throw err;
+  }
+  return data;
 }
 
-function renderEmployeeList() {
-  const listEl = document.getElementById("empList");
-  if (!allEmployees.length) {
-    listEl.innerHTML = '<div class="sub">No employees added yet.</div>';
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const pad = (n) => String(n).padStart(2, "0");
+const fmtDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`; };
+
+let summary = null;   // /api/summary
+let person = null;    // modal state
+let calDate = new Date();
+
+/* ---------- hero ---------- */
+(function hero() {
+  const now = new Date();
+  const h = now.getHours();
+  $("#greet").textContent = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  $("#heroDate").textContent = now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+})();
+
+/* ---------- tabs ---------- */
+function showTab(name) {
+  document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tab === name)));
+  $("#view-attendance").hidden = name !== "attendance";
+  $("#view-dashboard").hidden = name !== "dashboard";
+  $(".hero-stats").hidden = name === "dashboard";
+  if (name === "dashboard") loadDashboard();
+  try { history.replaceState(null, "", name === "dashboard" ? "#dashboard" : "#"); } catch (e) {}
+}
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => showTab(t.dataset.tab)));
+
+/* ---------- summary (public) ---------- */
+function barClass(e, quota) {
+  if (e.over_by > 0) return "bar over";
+  return e.leave_taken >= quota * 0.8 ? "bar warn" : "bar";
+}
+function pct(e, quota) { return Math.min(100, Math.round((e.leave_taken / quota) * 100)); }
+
+async function loadSummary() {
+  summary = await api("/api/summary");
+  summary.employees.sort(byName);
+  const t = summary.today;
+  $("#hsPresent").textContent = t.present;
+  $("#hsAbsent").textContent = t.absent;
+  $("#hsWaiting").textContent = t.not_marked;
+
+  const sel = $("#empSelect");
+  const keep = sel.value;
+  sel.innerHTML = '<option value="">Select your name</option>' +
+    summary.employees.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join("");
+  if (keep) sel.value = keep;
+
+  $("#teamSub").textContent = `${summary.quota} leaves per year, ${summary.year}. Select a name to see the monthly calendar.`;
+  const list = $("#teamList");
+  if (!summary.employees.length) {
+    list.innerHTML = '<div class="empty">No employees yet. The admin can add them from the Dashboard tab.</div>';
     return;
   }
-  listEl.innerHTML = allEmployees.map(e =>
-    `<div class="emp-row" onclick="openHistory(${e.id})">
-       <span class="emp-name">${e.name}</span>
-       <span class="emp-counts" id="counts-${e.id}">loading...</span>
-     </div>`
-  ).join("");
-
-  allEmployees.forEach(e => loadQuickCounts(e.id));
+  list.innerHTML = summary.employees.map((e) => `
+    <button class="team-row" type="button" data-id="${e.id}">
+      <span class="team-name">${esc(e.name)}</span>
+      <span class="${barClass(e, summary.quota)}" aria-hidden="true"><i style="width:${pct(e, summary.quota)}%"></i></span>
+      <span class="team-num"><b>${e.leave_taken}</b> taken &middot; <b>${e.leave_remaining}</b> left</span>
+    </button>`).join("");
+  list.querySelectorAll(".team-row").forEach((b) => b.addEventListener("click", () => openPerson(Number(b.dataset.id))));
 }
 
-async function loadQuickCounts(id) {
-  const res = await fetch(`${API}/api/employee/${id}/history`);
-  const data = await res.json();
-  const el = document.getElementById(`counts-${id}`);
-  if (el) {
-    el.innerHTML = `<span class="p">${data.present_count} present</span> &middot; <span class="a">${data.absent_count} absent</span>`;
-  }
-}
+/* ---------- mark attendance ---------- */
+const statusVal = () => document.querySelector('input[name="status"]:checked').value;
+document.querySelectorAll('input[name="status"]').forEach((r) => r.addEventListener("change", () => {
+  $("#reasonWrap").hidden = statusVal() !== "absent";
+  if (statusVal() === "absent") $("#reason").focus();
+}));
+$("#reason").addEventListener("input", () => { $("#reasonCount").textContent = $("#reason").value.length; });
 
-async function mark(status) {
-  const empId = document.getElementById("empSelect").value;
-  const resultEl = document.getElementById("markResult");
-  if (!empId) {
-    resultEl.textContent = "Please select your name first.";
-    resultEl.style.color = "#c0392b";
-    return;
-  }
+function setMsg(el, text, kind) { el.textContent = text; el.className = "msg" + (kind ? " " + kind : ""); }
+
+$("#markForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const msg = $("#markMsg");
+  const empId = $("#empSelect").value;
+  if (!empId) return setMsg(msg, "Choose your name first.", "err");
+  const status = statusVal();
+  const reason = $("#reason").value.trim();
+  if (status === "absent" && reason.length < 3) return setMsg(msg, "Enter a reason for your leave.", "err");
+  const btn = $("#submitBtn");
+  btn.disabled = true;
   try {
-    const res = await fetch(API + "/api/mark", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ employee_id: parseInt(empId), status })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Failed");
-    resultEl.textContent = `Marked ${status} for today (${data.date}).`;
-    resultEl.style.color = "#1a7f37";
-    loadQuickCounts(parseInt(empId));
+    const data = await api("/api/mark", { method: "POST", body: { employee_id: Number(empId), status, reason } });
+    setMsg(msg, `Saved: ${status === "present" ? "Present" : "Absent"} on ${fmtDate(data.date)}.`, "ok");
+    $("#reason").value = ""; $("#reasonCount").textContent = "0";
+    await loadSummary();
   } catch (e) {
-    resultEl.textContent = "Error: " + e.message;
-    resultEl.style.color = "#c0392b";
+    setMsg(msg, e.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ---------- dashboard (admin) ---------- */
+function showLock(message) {
+  $("#lockBox").hidden = false;
+  $("#dashBox").hidden = true;
+  setMsg($("#unlockMsg"), message || "", "err");
+}
+
+async function loadDashboard() {
+  if (!getKey()) return showLock("");
+  try {
+    const d = await api("/api/admin/dashboard", { admin: true });
+    d.employees.sort(byName);
+    $("#lockBox").hidden = true;
+    $("#dashBox").hidden = false;
+    renderDashboard(d);
+  } catch (e) {
+    if (e.status === 403) { setKey(""); showLock("That key is not correct."); }
+    else showLock(e.message);
   }
 }
 
-async function openHistory(id) {
-  const res = await fetch(`${API}/api/employee/${id}/history`);
-  currentHistory = await res.json();
-  modalCalDate = new Date();
+function renderDashboard(d) {
+  const t = d.today;
+  $("#kpis").innerHTML = `
+    <div class="kpi"><div class="n">${t.total}</div><div class="l">Employees</div></div>
+    <div class="kpi ok"><div class="n">${t.present}</div><div class="l">Present today</div></div>
+    <div class="kpi leave"><div class="n">${t.absent}</div><div class="l">Absent today</div></div>
+    <div class="kpi"><div class="n">${t.not_marked}</div><div class="l">Not marked yet</div></div>`;
+  $("#dashTitle").textContent = `Leave summary ${d.year}`;
+  $("#dashSub").textContent = `Each person has ${d.quota} leaves this year. Open a row to read the reasons.`;
 
-  document.getElementById("modalName").textContent = currentHistory.name;
-
-  renderModalCalendar();
-  document.getElementById("modalBackdrop").classList.add("open");
+  const rows = $("#empRows");
+  if (!d.employees.length) { rows.innerHTML = '<div class="empty">No employees yet. Add the first one below.</div>'; return; }
+  rows.innerHTML = d.employees.map((e) => {
+    const leftCls = e.over_by > 0 ? "over" : e.leave_taken >= d.quota * 0.8 ? "warn" : "";
+    const leftTxt = e.over_by > 0 ? `${e.over_by} over` : `${e.leave_remaining}`;
+    const items = e.leaves.length
+      ? e.leaves.map((l) => `<div class="leave-item"><span class="d">${esc(fmtDate(l.date))}</span><span class="r${l.reason === "No reason recorded" ? " none" : ""}">${esc(l.reason)}</span></div>`).join("")
+      : '<div class="no-leaves">No leave taken this year.</div>';
+    return `
+    <details class="emp">
+      <summary>
+        <span class="nm">${esc(e.name)}</span>
+        <span class="num">${e.present}</span>
+        <span class="num">${e.leave_taken}</span>
+        <span class="num left ${leftCls}">${leftTxt}</span>
+        <span class="${barClass(e, d.quota)}"><i style="width:${pct(e, d.quota)}%"></i></span>
+        <span class="leftm ${leftCls}" aria-hidden="true">${e.over_by > 0 ? leftTxt : leftTxt + " left"}</span>
+        <span class="meta">${e.present} present &middot; ${e.leave_taken} of ${d.quota} leaves used</span>
+        <span class="chev" aria-hidden="true"></span>
+      </summary>
+      <div class="leaves">${items}</div>
+    </details>`;
+  }).join("");
 }
 
-function changeModalMonth(delta) {
-  modalCalDate.setMonth(modalCalDate.getMonth() + delta);
-  renderModalCalendar();
-}
+$("#unlockForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const v = $("#adminKey").value.trim();
+  if (!v) return setMsg($("#unlockMsg"), "Enter the admin key.", "err");
+  setKey(v);
+  $("#adminKey").value = "";
+  loadDashboard();
+});
+$("#lockBtn").addEventListener("click", () => { setKey(""); showLock(""); });
 
-function renderModalCalendar() {
-  if (!currentHistory) return;
-  const year = modalCalDate.getFullYear();
-  const month = modalCalDate.getMonth() + 1;
-  const monthPrefix = `${year}-${String(month).padStart(2,"0")}`;
-
-  document.getElementById("modalCalTitle").textContent =
-    modalCalDate.toLocaleString('default', { month: 'long', year: 'numeric' });
-
-  const statusByDate = {};
-  currentHistory.records.forEach(r => { statusByDate[r.att_date] = r.status; });
-
-  // Recalculate present/absent/total for just the visible month
-  const monthRecords = currentHistory.records.filter(r => r.att_date.startsWith(monthPrefix));
-  const monthPresent = monthRecords.filter(r => r.status === "present").length;
-  const monthAbsent = monthRecords.filter(r => r.status === "absent").length;
-  document.getElementById("modalSummary").innerHTML = `
-    <div class="summary-box present"><div class="num">${monthPresent}</div><div class="lbl">PRESENT</div></div>
-    <div class="summary-box absent"><div class="num">${monthAbsent}</div><div class="lbl">ABSENT</div></div>
-    <div class="summary-box"><div class="num">${monthRecords.length}</div><div class="lbl">TOTAL DAYS</div></div>
-  `;
-
-  const grid = document.getElementById("modalCalGrid");
-  grid.innerHTML = "";
-  ["S","M","T","W","T","F","S"].forEach(d => {
-    const el = document.createElement("div");
-    el.className = "modal-cal-dow";
-    el.textContent = d;
-    grid.appendChild(el);
-  });
-
-  const firstDay = new Date(year, month - 1, 1);
-  const startOffset = firstDay.getDay();
-  const daysInMonth = new Date(year, month, 0).getDate();
-
-  for (let i = 0; i < startOffset; i++) {
-    const el = document.createElement("div");
-    el.className = "modal-cal-day empty";
-    grid.appendChild(el);
+$("#addForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const name = $("#newName").value.trim();
+  const msg = $("#addMsg");
+  if (!name) return setMsg(msg, "Enter a name.", "err");
+  try {
+    await api("/api/admin/employees", { method: "POST", body: { name }, admin: true });
+    setMsg(msg, `Added ${name}.`, "ok");
+    $("#newName").value = "";
+    await Promise.all([loadSummary(), loadDashboard()]);
+  } catch (e) {
+    if (e.status === 403) { setKey(""); showLock("Your admin key is no longer valid."); }
+    else setMsg(msg, e.message, "err");
   }
+});
 
-  for (let d = 1; d <= daysInMonth; d++) {
-    const dateStr = `${year}-${String(month).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    const status = statusByDate[dateStr];
-    const el = document.createElement("div");
-    el.className = "modal-cal-day" + (status ? " " + status : "");
-    el.textContent = d;
-    el.title = status ? `${dateStr}: ${status}` : `${dateStr}: not marked`;
-    grid.appendChild(el);
-  }
+/* ---------- person modal ---------- */
+async function openPerson(id) {
+  try {
+    person = await api(`/api/employee/${id}/history`, { admin: true });
+  } catch (e) { return; }
+  calDate = new Date();
+  calDate.setDate(1);
+  $("#mName").textContent = person.name;
+  renderModal();
+  $("#backdrop").classList.add("open");
+  $("#backdrop").setAttribute("aria-hidden", "false");
+  $("#mClose").focus();
 }
 
 function closeModal() {
-  document.getElementById("modalBackdrop").classList.remove("open");
+  $("#backdrop").classList.remove("open");
+  $("#backdrop").setAttribute("aria-hidden", "true");
 }
 
-document.getElementById("modalBackdrop").addEventListener("click", (e) => {
-  if (e.target.id === "modalBackdrop") closeModal();
-});
+function renderModal() {
+  const year = calDate.getFullYear();
+  const month = calDate.getMonth() + 1;
+  const prefix = `${year}-${pad(month)}`;
+  const quota = person.quota;
 
-loadEmployees();
+  const yearLeaves = person.records.filter((r) => r.status === "absent" && r.att_date.startsWith(year + "-")).length;
+  const left = Math.max(quota - yearLeaves, 0);
+  const over = Math.max(yearLeaves - quota, 0);
+  const cls = over > 0 ? "bar over" : yearLeaves >= quota * 0.8 ? "bar warn" : "bar";
+  $("#mQuota").innerHTML = `
+    <div class="quota-top"><span>Leaves in ${year}</span><span><b>${yearLeaves}</b> of ${quota} taken &middot; <b>${over > 0 ? over + " over quota" : left + " remaining"}</b></span></div>
+    <div class="${cls}"><i style="width:${Math.min(100, Math.round((yearLeaves / quota) * 100))}%"></i></div>`;
+
+  const inMonth = person.records.filter((r) => r.att_date.startsWith(prefix));
+  const p = inMonth.filter((r) => r.status === "present").length;
+  const a = inMonth.filter((r) => r.status === "absent").length;
+  $("#mStats").innerHTML = `
+    <div class="stat ok"><div class="n">${p}</div><div class="l">Present</div></div>
+    <div class="stat leave"><div class="n">${a}</div><div class="l">Absent</div></div>
+    <div class="stat"><div class="n">${inMonth.length}</div><div class="l">Days marked</div></div>`;
+
+  $("#mMonth").textContent = `${MONTHS[month - 1]} ${year}`;
+  const byDate = {};
+  person.records.forEach((r) => { byDate[r.att_date] = r; });
+
+  const first = new Date(year, month - 1, 1).getDay();
+  const days = new Date(year, month, 0).getDate();
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  let html = ["S", "M", "T", "W", "T", "F", "S"].map((d) => `<div class="dow">${d}</div>`).join("");
+  for (let i = 0; i < first; i++) html += '<div class="day blank"></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = `${prefix}-${pad(d)}`;
+    const rec = byDate[ds];
+    const dow = new Date(year, month - 1, d).getDay();
+    const c = ["day", rec ? rec.status : "", !rec && (dow === 0 || dow === 6) ? "wknd" : "", ds === todayStr ? "today" : ""].filter(Boolean).join(" ");
+    const label = rec ? rec.status : "not marked";
+    html += `<div class="${c}" title="${ds}: ${label}">${d}</div>`;
+  }
+  $("#mCal").innerHTML = html;
+
+  const box = $("#mReasons");
+  if (person.reasons_visible) {
+    const leaves = inMonth.filter((r) => r.status === "absent").sort((x, y) => x.att_date < y.att_date ? -1 : 1);
+    box.innerHTML = `<div class="reasons"><h4>Leave reasons in ${MONTHS[month - 1]}</h4>` +
+      (leaves.length
+        ? leaves.map((l) => `<div class="leave-item"><span class="d">${esc(fmtDate(l.att_date))}</span><span class="r${l.reason ? "" : " none"}">${esc(l.reason || "No reason recorded")}</span></div>`).join("")
+        : '<div class="no-leaves">No leave this month.</div>') + "</div>";
+  } else {
+    box.innerHTML = '<div class="note">Leave reasons are visible to the admin only.</div>';
+  }
+}
+
+$("#prevM").addEventListener("click", () => { calDate.setMonth(calDate.getMonth() - 1); renderModal(); });
+$("#nextM").addEventListener("click", () => { calDate.setMonth(calDate.getMonth() + 1); renderModal(); });
+$("#mClose").addEventListener("click", closeModal);
+$("#backdrop").addEventListener("click", (e) => { if (e.target.id === "backdrop") closeModal(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+/* ---------- start ---------- */
+loadSummary().catch(() => { $("#teamList").innerHTML = '<div class="empty">Could not load the team. Refresh the page in a moment.</div>'; });
+if (location.hash === "#dashboard") showTab("dashboard");
 </script>
 </body>
 </html>
